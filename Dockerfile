@@ -5,7 +5,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app.py documents.py detector.py recovery.py ./
-COPY VERSION ./
+COPY VERSION LICENSE ./
 COPY templates ./templates
 COPY static ./static
 USER 65534:65534

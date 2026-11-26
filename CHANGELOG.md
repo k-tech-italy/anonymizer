@@ -1,11 +1,14 @@
 # Changelog
 
-## [Non rilasciato]
+## [Unreleased]
+
+- Translated the README and project documentation into English.
+- Added the PolyForm Noncommercial License 1.0.0 and commercial licensing contact.
 
 ## [0.1.0] — 2026-11-26
 
-- Prima versione locale di Anonymizer per PDF, DOCX e XLSX.
-- OCR italiano e inglese per PDF, rilevamento tramite regole e spaCy e profilo Ollama opzionale.
-- Anteprima, termini aggiuntivi, esportazione e recupero esatto dell’originale con JSON cifrato e password.
-- Protezione delle etichette dei campi, filtro delle proposte troppo ampie di Ollama e mantenimento della password nel modulo durante la rielaborazione.
-- Scheda PDF fittizia per provare rilevamento, anteprima e ripristino.
+- First local Anonymizer release for PDF, DOCX, and XLSX.
+- Added Italian and English OCR for PDFs, rule-based and spaCy detection, and an optional Ollama profile.
+- Added a preview, custom terms, file export, and byte-for-byte recovery of the original using an encrypted JSON file and password.
+- Preserved field labels, filtered overly broad Ollama suggestions, and kept the password in the form when reprocessing a document.
+- Added a fictional PDF sample for testing detection, preview, and recovery.

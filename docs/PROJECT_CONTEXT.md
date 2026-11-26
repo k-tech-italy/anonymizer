@@ -1,24 +1,24 @@
-# Contesto del progetto
+# Project context
 
-Anonymizer è un’app in italiano per condividere copie pseudonimizzate di PDF, DOCX e XLSX mantenendo un percorso di recupero locale. Il risultato può contenere identificativi residui. L’anteprima e i termini aggiuntivi consentono all’utente di rivedere il rilevamento.
+Anonymizer is an Italian-language app for sharing pseudonymized copies of PDFs, DOCX documents, and XLSX workbooks while retaining a local recovery path. Identifiers can remain in the output. The preview and custom terms let users review and refine detection.
 
-## Componenti e flusso
+## Components and workflow
 
-| File | Responsabilità |
+| File | Responsibility |
 | --- | --- |
-| `app.py` | Flask, convalida dei caricamenti e richieste da origine locale, anteprima, risposte e download. |
-| `documents.py` | Estrazione PDF con PyMuPDF e Tesseract, lettura Word e Excel, generazione di copie da zero. |
-| `detector.py` | Campi riconosciuti, regole, spaCy italiano, termini dell’utente e proposte opzionali di Ollama. |
-| `recovery.py` | Cifratura dell’originale e verifica dell’abbinamento con l’esportazione. |
-| `templates/index.html`, `static/` | Interfaccia, anteprima, gestione moduli e download. |
-| `Dockerfile`, `compose.yaml` | Runtime Waitress, binding a loopback, profili Ollama e download modello. |
+| `app.py` | Flask routes, upload and local-origin validation, preview, responses, and downloads. |
+| `documents.py` | Extracts PDFs with PyMuPDF and Tesseract, reads Word and Excel files, and builds fresh exports. |
+| `detector.py` | Recognized fields, detection rules, Italian spaCy model, user-supplied terms, and optional Ollama suggestions. |
+| `recovery.py` | Encrypts the original and verifies that the recovery file matches the export. |
+| `templates/index.html`, `static/` | Interface, preview, form handling, and downloads. |
+| `Dockerfile`, `compose.yaml` | Waitress runtime, loopback binding, Ollama profile, and model download. |
 
-`POST /api/anonymize` riceve un multipart con documento, password, termini e opzioni. Estrae i segmenti, sostituisce i valori, genera un nuovo file e ritorna un JSON con anteprima, conteggio e i due file codificati in Base64. `POST /api/restore` riceve l’esportazione, il JSON di recupero e la password e restituisce l’originale come download. Entrambi i POST richiedono l’header `Origin` corrispondente all’origine locale.
+`POST /api/anonymize` accepts a multipart upload with the document, password, custom terms, and options. It extracts segments, replaces values, builds an export, and returns JSON with the preview, replacement count, and both files encoded in Base64. `POST /api/restore` accepts the export, recovery JSON, and password and returns the original as a download. Both POST requests require an `Origin` header matching the local origin.
 
-## Decisioni e vincoli
+## Decisions and constraints
 
-- L’app usa una copia integrale cifrata dell’originale, così il recupero conserva anche elementi e layout omessi durante l’esportazione. Il formato attuale è `anon-recovery-v1`, con AES-256-GCM e chiave derivata da scrypt. SHA-256 dell’esportazione entra nei dati autenticati, quindi il file esatto va conservato.
-- PDF e DOCX ricostruiscono il testo con layout semplificato. XLSX conserva le coordinate e i valori disponibili, con nomi di fogli generici. I nuovi file evitano di ereditare immagini, commenti, metadati e allegati dall’originale.
-- Tesseract legge italiano e inglese e opera sui PDF. I limiti principali sono 12 MB per l’originale, 100 pagine PDF, 400.000 caratteri estratti e 24.000 caratteri in modalità Ollama.
-- Le etichette riconosciute, come `Nome:`, restano visibili. Il rilevamento con Ollama integra le regole e spaCy e usa soltanto proposte verificabili nel testo entro i filtri del rilevatore.
-- Il modulo di pseudonimizzazione mantiene la password nel campo durante la rielaborazione. Il codice dell’app non la scrive nello storage del browser o in un database.
+- The app encrypts a complete copy of the original, so recovery also restores content and layout omitted from the export. The current format is `anon-recovery-v1`, which uses AES-256-GCM with a key derived using scrypt. The export's SHA-256 hash is part of the authenticated data, so users must keep the exact exported file.
+- PDF and DOCX exports rebuild the text in a simplified layout. XLSX exports preserve cell coordinates and available values and assign generic worksheet names. Building fresh files avoids carrying over the source images, comments, metadata, and attachments.
+- Tesseract reads Italian and English and operates on PDFs. The main limits are 12 MB for the source file, 100 PDF pages, 400,000 extracted characters, and 24,000 extracted characters with Ollama enabled.
+- Recognized labels such as `Nome:` remain visible. Ollama supplements the rules and spaCy with suggestions that can be verified in the text and pass the detector's filters.
+- The pseudonymization form keeps the password in the field while the user reprocesses a document. The app does not write it to browser storage or a database.

@@ -1,16 +1,16 @@
-# Versioning e rilasci
+# Versioning and releases
 
-`VERSION` è la versione dell’app, visibile nel piè di pagina. Il progetto usa `MAJOR.MINOR.PATCH` e tag Git annotati con prefisso `v`, per esempio `v0.1.0`.
+`VERSION` holds the app version shown in the footer. The project uses `MAJOR.MINOR.PATCH` and annotated Git tags with the `v` prefix, such as `v0.1.0`.
 
-- **Patch** per correzioni compatibili.
-- **Minor** per nuove funzionalità. Prima di `1.0.0`, le modifiche incompatibili vanno esplicitate nel changelog e comportano almeno un incremento minor.
-- **Major** da `1.0.0` per cambiamenti incompatibili.
+- **Patch** for backward-compatible fixes.
+- **Minor** for new features. Before `1.0.0`, document breaking changes in the changelog and bump at least the minor version.
+- **Major** for breaking changes from `1.0.0` onward.
 
-Per rilasciare una nuova versione:
+To release a new version:
 
-1. Verifica il flusso che hai modificato e la compatibilità con i precedenti file di recupero se hai toccato quel formato.
-2. Aggiorna `VERSION`. Nel [changelog](../CHANGELOG.md), sposta le modifiche dalla sezione **Non rilasciato** a una sezione con versione e data. Lascia aperta una nuova sezione **Non rilasciato**.
-3. Registra il commit di rilascio e crea il tag corrispondente, ad esempio `git tag -a v0.1.1 -m "Anonymizer 0.1.1"`. Il tag deve puntare al commit con quel valore in `VERSION`.
-4. Verifica il tag con `git show v0.1.1:VERSION` e `git log -1 v0.1.1`. Pubblica sul remoto solo quando richiesto.
+1. Verify the workflow you changed. If you touched the recovery format, check compatibility with earlier recovery files.
+2. Update `VERSION`. In the [changelog](../CHANGELOG.md), move the entries from **Unreleased** into a heading with the version and date. Leave a new **Unreleased** section open.
+3. Create the release commit and the corresponding tag, for example `git tag -a v0.1.1 -m "Anonymizer 0.1.1"`. The tag must point to the commit with that value in `VERSION`.
+4. Verify the tag with `git show v0.1.1:VERSION` and `git log -1 v0.1.1`. Publish to the remote only when requested.
 
-Per ispezionare una versione storica senza cambiare il checkout corrente, usa `git worktree add --detach ../anonymizer-0.1.0 v0.1.0`. Il formato `anon-recovery-v1` ha un proprio identificatore. Un rilascio dell’app non richiede di modificarlo.
+To inspect a historical version while keeping the current checkout intact, run `git worktree add --detach ../anonymizer-0.1.0 v0.1.0`. The recovery format uses its own identifier, `anon-recovery-v1`. An app release does not require changing it.

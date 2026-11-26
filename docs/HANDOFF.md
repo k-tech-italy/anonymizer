@@ -1,15 +1,15 @@
-# Passaggio di consegne
+# Handoff
 
-Per riprendere il lavoro con un’altra AI, apri il repository `anonymizer` e indica la modifica desiderata insieme a questi percorsi:
+To continue with another AI, open the `anonymizer` repository, describe the requested change, and point it to these files:
 
-1. `AGENTS.md` per le istruzioni del repository.
-2. `docs/PROJECT_CONTEXT.md` per architettura e decisioni.
-3. `docs/HANDOFF.md` per avvio, verifica e limiti delle prove.
-4. `VERSION`, `CHANGELOG.md` e `git log --oneline -8` per lo stato del codice.
+1. `AGENTS.md` for repository instructions.
+2. `docs/PROJECT_CONTEXT.md` for architecture and design decisions.
+3. `docs/HANDOFF.md` for setup, verification, and test coverage.
+4. `VERSION`, `CHANGELOG.md`, and the output of `git log --oneline -8` for the current project state.
 
-## Avvio e controlli
+## Setup and checks
 
-Dalla root del repository:
+From the repository root, run these commands:
 
 ```sh
 docker compose config --quiet
@@ -17,15 +17,15 @@ node --check static/app.js
 docker compose up --build
 ```
 
-Apri `http://localhost:8080`. Per l’avvio con Ollama usa i comandi nel [README](../README.md).
+Open `http://localhost:8080`. See the [README](../README.md) for the Ollama setup commands.
 
-Usa `esempi/scheda-cliente-fittizia.pdf` per il controllo manuale:
+Use `esempi/scheda-cliente-fittizia.pdf` for the manual check:
 
-1. Elabora il PDF. Titolo, frase introduttiva e campi come `Nome:` devono rimanere leggibili. Le due occorrenze della stessa email devono usare lo stesso segnaposto.
-2. Aggiungi `PROGETTO GIRASOLE` ai termini manuali e premi nuovamente **Elabora documento**. Il termine deve essere sostituito e il campo password deve rimanere compilato.
-3. Scarica entrambi i file e ripristina l’originale. Confronta il PDF originale e quello ripristinato con `cmp originale.pdf ripristinato.pdf`, sostituendo i nomi con i percorsi effettivi. Una password errata o un’esportazione diversa deve produrre un errore.
-4. Se modifichi l’estrazione o l’esportazione, ripeti il flusso con una scansione PDF, un DOCX con intestazione e tabella e un XLSX con intestazioni sensibili e valori numerici.
+1. Process the PDF. Verify that the title, introductory sentence, and labels such as `Nome:` stay readable and that both occurrences of the same email address use the same placeholder.
+2. Add `PROGETTO GIRASOLE` under **Termini aggiuntivi** and click **Elabora documento** again. The app should replace the term and keep the password field filled in.
+3. Download both files and restore the original. Compare the original and restored PDFs with `cmp original.pdf restored.pdf`, substituting the actual paths. A wrong password or a different exported file should produce an error.
+4. If you change extraction or export, repeat the workflow with a scanned PDF, a DOCX with a header and a table, and an XLSX with sensitive column headers and numeric values.
 
-## Stato delle verifiche
+## Verification status
 
-Il flusso HTTP, i quattro casi di formato, il ripristino byte per byte e il rifiuto di password errate o documenti alterati sono stati provati in Docker con dati sintetici. La protezione delle etichette è stata verificata con proposte Ollama simulate. Le risposte del modello con i pesi effettivi restano da verificare. Il progetto non contiene una suite di test automatizzata. La verifica precedente della persistenza della password si è limitata al controllo sintattico di JavaScript.
+The HTTP workflow, four input cases, byte-for-byte recovery, and rejection of wrong passwords or modified exports were tested in Docker with synthetic data. Label preservation was verified with simulated Ollama suggestions. Inference with the actual model weights still needs verification. The repository has no automated test suite. The password retention change was checked with a JavaScript syntax check.
