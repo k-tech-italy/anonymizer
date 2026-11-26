@@ -5,7 +5,7 @@ from pathlib import Path
 from flask import Flask, Request, jsonify, render_template, request, send_file
 from werkzeug.utils import secure_filename
 
-from detector import replace
+from detector import CATEGORIES, compile_custom_patterns, replace
 from documents import KINDS, export, extract
 from recovery import create, restore
 
@@ -21,7 +21,7 @@ class MemoryRequest(Request):
 app = Flask(__name__)
 app.request_class = MemoryRequest
 app.config.update(MAX_CONTENT_LENGTH=MAX_EXPORT + MAX_RECOVERY + 32_000,
-                  MAX_FORM_MEMORY_SIZE=256_000, MAX_FORM_PARTS=10,
+                  MAX_FORM_MEMORY_SIZE=256_000, MAX_FORM_PARTS=32,
                   TRUSTED_HOSTS=["localhost", "127.0.0.1", "[::1]"])
 
 
@@ -70,7 +70,7 @@ def encoded(data):
 
 @app.get("/")
 def index():
-    return render_template("index.html", version=VERSION)
+    return render_template("index.html", version=VERSION, categories=CATEGORIES)
 
 
 @app.post("/api/anonymize")
@@ -85,13 +85,21 @@ def anonymize():
         manual = [line.strip() for line in request.form.get("terms", "").splitlines() if line.strip()]
         if len(manual) > 100 or any(len(term) > 160 for term in manual):
             raise ValueError("Inserisci al massimo 100 termini, lunghi fino a 160 caratteri.")
+        enabled = (set(request.form.getlist("categories"))
+                   if request.form.get("category_selection") == "1" else set(CATEGORIES))
+        if enabled - CATEGORIES.keys():
+            raise ValueError("Una o più categorie selezionate non sono valide.")
+        patterns = compile_custom_patterns(request.form.get("regexes", ""))
+        use_llm = request.form.get("llm") == "on"
+        if not (enabled - {"ALTRO"}) and not (use_llm and "ALTRO" in enabled) and not manual and not patterns:
+            raise ValueError("Seleziona almeno una categoria o aggiungi un termine o una regex.")
         try:
             segments, groups, warnings = extract(kind, original, request.form.get("ocr") == "on")
         except ValueError:
             raise
         except Exception:
             raise ValueError("Impossibile leggere il documento. Verifica formato, integrità e disponibilità dell’OCR.") from None
-        count = replace(segments, manual, request.form.get("llm") == "on")
+        count = replace(segments, manual, use_llm, enabled, patterns)
         document = export(kind, segments, groups)
         if len(document) > MAX_EXPORT:
             raise ValueError("Il documento pseudonimizzato supera il limite di 20 MB.")

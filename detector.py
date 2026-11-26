@@ -3,8 +3,10 @@ from functools import lru_cache
 import json
 import os
 import re
+from time import perf_counter
 from urllib.request import build_opener, HTTPRedirectHandler, ProxyHandler, Request
 
+import regex
 import spacy
 
 from documents import COLUMN_LABELS
@@ -20,6 +22,14 @@ PATTERNS = {
 }
 PATTERNS = {label: re.compile(pattern) for label, pattern in PATTERNS.items()}
 NER_LABELS = {"PER": "PERSONA", "LOC": "LUOGO", "ORG": "ENTE", "GPE": "LUOGO"}
+CATEGORIES = {
+    "NOME": "Nome", "COGNOME": "Cognome", "IBAN": "IBAN", "EMAIL": "Email",
+    "CF": "Codice fiscale", "PIVA": "Partita IVA", "TELEFONO": "Telefono",
+    "INDIRIZZO": "Indirizzo", "DATA": "Data", "LUOGO": "Luogo", "ENTE": "Ente",
+    "ALTRO": "Altri identificativi (Ollama)",
+}
+NAME_PARTS = {"NOME", "COGNOME"}
+NAME_FIELDS = NAME_PARTS | {"PERSONA", "COGNOME_NOME"}
 LLM_LABELS = sorted(set(NER_LABELS.values()) | {"ALTRO"})
 FIELD_LABELS = COLUMN_LABELS | {
     "data": "DATA", "e-mail di test": "EMAIL", "pratica interna": None,
@@ -45,10 +55,6 @@ class NoRedirect(HTTPRedirectHandler):
 @lru_cache(maxsize=1)
 def model():
     return spacy.load("it_core_news_sm", enable=["tok2vec", "ner"])
-
-
-def locate(text, term):
-    return re.finditer(r"(?<!\w)" + re.escape(term) + r"(?!\w)", text, re.IGNORECASE)
 
 
 def llm_proposals(text):
@@ -122,72 +128,146 @@ def sensitive_value(term, label, *, from_llm=False):
     return len(proper_words) >= 2 and all(word[0].isupper() for word in proper_words)
 
 
-def line_matches(text, offset, parsed, manual, llm_terms):
-    matches = []
-    field = FIELD.match(text)
+def compile_custom_patterns(raw):
+    rules = [line for line in raw.splitlines() if line.strip()]
+    if len(rules) > 12 or any(len(rule) > 300 for rule in rules):
+        raise ValueError("Inserisci fino a 12 regex, lunghe al massimo 300 caratteri ciascuna.")
+    compiled = []
+    for index, rule in enumerate(rules, 1):
+        try:
+            compiled.append(regex.compile(rule))
+        except (regex.error, OverflowError, RuntimeError):
+            raise ValueError(f"La regex {index} non è valida.") from None
+    return compiled
+
+
+def selected_span(text, begin, end, category, enabled):
+    if category not in NAME_FIELDS:
+        return (begin, end, category) if category in enabled else None
+    parts = enabled & NAME_PARTS
+    if not parts:
+        return None
+    if category in NAME_PARTS:
+        if category in parts:
+            return begin, end, "PERSONA" if parts == NAME_PARTS else category
+        return None
+    if parts == NAME_PARTS:
+        return begin, end, "PERSONA"
+    words = list(WORDS.finditer(text, begin, end))
+    if len(words) < 2:
+        return None
+    # In unlabeled text the first word is assumed to be the given name.
+    if category == "COGNOME_NOME":
+        if "COGNOME" in parts:
+            return words[0].start(), words[-2].end(), "COGNOME"
+        return words[-1].start(), words[-1].end(), "NOME"
+    if "NOME" in parts:
+        return words[0].start(), words[0].end(), "NOME"
+    return words[1].start(), words[-1].end(), "COGNOME"
+
+
+class CustomPatterns:
+    def __init__(self, patterns):
+        self.patterns = [(pattern, "value" if "value" in pattern.groupindex else 0)
+                         for pattern in patterns]
+        self.remaining = 3.0
+
+    def matches(self, text, start):
+        matches = []
+        for index, (pattern, group) in enumerate(self.patterns, 1):
+            started = perf_counter()
+            try:
+                if self.remaining <= 0:
+                    raise TimeoutError
+                for found in pattern.finditer(text, timeout=min(0.1, self.remaining)):
+                    begin, end = found.span(group)
+                    if start <= begin < end:
+                        matches.append((begin, end, 1, f"REGEX_{index}"))
+            except TimeoutError:
+                raise ValueError(f"Tempo esaurito durante la ricerca con la regex {index}. Semplifica le regole e riprova.") from None
+            self.remaining -= perf_counter() - started
+        return matches
+
+
+def line_matches(text, offset, parsed, manual, patterns, llm_terms, enabled, field_category):
     start = 0
+    field = FIELD.match(text) if not field_category else None
     if field:
         label = " ".join(field["label"].casefold().split()).removesuffix(" di test")
         if label in FIELD_LABELS:
             start = field.end()
             category = FIELD_LABELS[label]
-            if category == "PERSONA" and text[start:].strip():
-                return [(offset + start, offset + len(text.rstrip()), 0, category)]
+            if category in NAME_FIELDS:
+                field_category = category
 
-    value = text[start:]
-    base = offset + start
-    for term in manual:
-        matches.extend((base + m.start(), base + m.end(), 1, "RISERVATO") for m in locate(value, term))
-    for label, pattern in PATTERNS.items():
-        matches.extend((base + m.start(), base + m.end(), 2, label) for m in pattern.finditer(value))
-    trusted = matches.copy()
-    for entity in parsed:
-        label = NER_LABELS.get(entity.label_)
-        if label and base <= entity.start_char < entity.end_char <= offset + len(text):
-            if sensitive_value(entity.text, label) and not any(
-                entity.start_char < end and entity.end_char > begin for begin, end, _, _ in trusted
-            ):
-                matches.append((entity.start_char, entity.end_char, 3, label))
-    trusted = matches.copy()
-    for term, label in llm_terms:
-        for found in locate(value, term):
-            begin, end = base + found.start(), base + found.end()
-            if not start and found.group() == value.strip():
-                continue
-            if not any(begin < stop and end > first for first, stop, _, _ in trusted):
-                matches.append((begin, end, 4, label))
-    return matches
+    matches = patterns.matches(text, start)
+    matches.extend((m.start(), m.end(), 1, "RISERVATO")
+                   for term in manual for m in term.finditer(text, start))
+    value_end = len(text.rstrip())
+    if field_category:
+        span = selected_span(text, start, value_end, field_category, enabled)
+        if span and span[0] < span[1]:
+            matches.append((*span[:2], 0, span[2]))
+    else:
+        for label, pattern in PATTERNS.items():
+            if label in enabled:
+                matches.extend((m.start(), m.end(), 2, label) for m in pattern.finditer(text, start))
+        trusted = matches.copy()
+        for entity in parsed:
+            label = NER_LABELS.get(entity.label_)
+            begin, end = entity.start_char - offset, entity.end_char - offset
+            if label and start <= begin < end <= len(text) and sensitive_value(entity.text, label):
+                span = selected_span(text, begin, end, label, enabled)
+                if span and not any(span[0] < stop and span[1] > first for first, stop, _, _ in trusted):
+                    matches.append((*span[:2], 3, span[2]))
+        trusted = matches.copy()
+        for term, label in llm_terms:
+            for found in term.finditer(text, start):
+                if not start and found.group() == text.strip():
+                    continue
+                span = selected_span(text, found.start(), found.end(), label, enabled)
+                if span and not any(span[0] < stop and span[1] > first for first, stop, _, _ in trusted):
+                    matches.append((*span[:2], 4, span[2]))
+    return [(offset + begin, offset + end, rank, label) for begin, end, rank, label in matches]
 
 
-def replace(segments, manual, use_llm):
+def term_pattern(term):
+    return re.compile(r"(?<!\w)" + re.escape(term) + r"(?!\w)", re.IGNORECASE)
+
+
+def replace(segments, manual, use_llm, enabled=None, patterns=()):
+    enabled = set(CATEGORIES) if enabled is None else enabled
+    manual = [term_pattern(term) for term in manual]
+    patterns = CustomPatterns(patterns)
+    contextual = ({"PERSONA"} if enabled & NAME_PARTS else set()) | (enabled & {"LUOGO", "ENTE"})
+    llm_labels = contextual | (enabled & {"ALTRO"})
     llm_terms = [
-        (term, label) for term, label in get_llm_terms(segments)
-        if sensitive_value(term, label, from_llm=True)
-    ] if use_llm else []
+        (term_pattern(term), label) for term, label in get_llm_terms(segments)
+        if label in llm_labels and sensitive_value(term, label, from_llm=True)
+    ] if use_llm and llm_labels else []
     identifiers = {}
     counters = Counter()
     total = 0
-    texts = (segment.text if not segment.category and segment.text.strip() else ""
-             for segment in segments)
-    for segment, parsed in zip(segments, model().pipe(texts, batch_size=32)):
+    parsed_segments = (model().pipe(
+        (segment.text if not segment.category else "" for segment in segments), batch_size=32
+    ) if contextual else (None for _ in segments))
+    for segment, parsed in zip(segments, parsed_segments):
         text = segment.text
         if not text.strip():
             continue
-        if segment.category:
-            matches = [(0, len(text), 0, segment.category)]
-        else:
-            matches = []
-            offset = 0
-            entities = iter(parsed.ents)
-            entity = next(entities, None)
-            for line in text.splitlines(keepends=True):
-                line_end = offset + len(line)
-                line_entities = []
-                while entity is not None and entity.start_char < line_end:
-                    line_entities.append(entity)
-                    entity = next(entities, None)
-                matches.extend(line_matches(line.rstrip("\r\n"), offset, line_entities, manual, llm_terms))
-                offset = line_end
+        matches = []
+        offset = 0
+        entities = iter(parsed.ents if parsed is not None else ())
+        entity = next(entities, None)
+        for line in text.splitlines(keepends=True):
+            line_end = offset + len(line)
+            line_entities = []
+            while entity is not None and entity.start_char < line_end:
+                line_entities.append(entity)
+                entity = next(entities, None)
+            matches.extend(line_matches(line.rstrip("\r\n"), offset, line_entities, manual,
+                                        patterns, llm_terms, enabled, segment.category))
+            offset = line_end
         if not matches:
             continue
         # Merge overlaps so a wider detection cannot leave part of an entity exposed.

@@ -67,3 +67,9 @@ footer { margin-top: 19px; line-height: 1.5; }
 }
 
 .version { display: block; margin-top: 6px; }
+#categories { min-width: 0; margin: 14px 0 0; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+#categories legend { font-size: .86rem; font-weight: 650; }
+.category-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.category-actions button { background: white; color: var(--accent); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font-size: .82rem; }
+.categories { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); column-gap: 8px; }
+#regex-help code { overflow-wrap: anywhere; }

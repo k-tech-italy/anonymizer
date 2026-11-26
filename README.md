@@ -21,6 +21,14 @@ Open [http://localhost:8080](http://localhost:8080). The initial build downloads
 
 The JSON contains a complete copy of the original encrypted with AES-256-GCM. The app derives the key from the password using scrypt and a random salt. It authenticates the pairing with the SHA-256 hash of the pseudonymized document. Any change to the exported copy prevents recovery, even if the text looks identical. The JSON can be larger than the original file. A strong password protects the JSON if someone obtains a copy.
 
+## Choosing what to pseudonymize
+
+Open **Cosa pseudonimizzare** before processing. All built-in categories start selected. Use **Deseleziona tutte** to clear them, then choose what to mask. For example, select **IBAN** alone or select **Nome** and **Cognome** independently. Custom terms and regex rules work with all built-in categories disabled.
+
+Separate fields and recognized Excel headers distinguish given names from surnames. In free text, when only one part is selected, the app assumes the first word of a detected full name is the given name and the remaining words are the surname. Check compound names, reversed names, and one-word mentions in the preview.
+
+Enter one pattern per line under **Regole personalizzate (regex)**. Use `\bPRAT-\d{6}\b` to mask references like `PRAT-123456`. To keep context in a larger match, put the value to mask in a group named `value`, for example `^Pratica interna: (?P<value>PRAT-\d{6})$`. Patterns run on each line of extracted text or cell content. The app accepts up to 12 patterns of up to 300 characters each and reports invalid or slow patterns.
+
 ## OCR and detection
 
 The app combines the Italian spaCy model with rules for email addresses, Italian tax codes and IBANs, VAT numbers, Italian phone numbers, addresses, and numeric dates. In Excel, it also processes cells under recognized first-row headers such as **Nome**, **Cognome**, and **Data di nascita**. Detection depends on the extracted text and its context. Check the preview, especially for scans, clinical data, and unlabeled fields. Repeated values detected in the same category receive the same placeholder within a document.

@@ -5,6 +5,14 @@ const mask = document.querySelector("#mask");
 const restore = document.querySelector("#restore");
 let generated = null;
 
+for (const button of document.querySelectorAll("[data-check-categories]")) {
+  button.addEventListener("click", () => {
+    for (const checkbox of mask.querySelectorAll('input[name="categories"]')) {
+      checkbox.checked = button.dataset.checkCategories === "all";
+    }
+  });
+}
+
 for (const button of modes) {
   button.addEventListener("click", () => {
     for (const other of modes) other.setAttribute("aria-pressed", String(other === button));
@@ -66,7 +74,7 @@ document.querySelector("#recovery-download").addEventListener("click", () => {
 async function submit(event, endpoint) {
   event.preventDefault();
   const form = event.currentTarget;
-  const submitButton = form.querySelector("button");
+  const submitButton = form.querySelector('button[type="submit"]');
   if (form === mask) {
     generated = null;
     result.hidden = true;

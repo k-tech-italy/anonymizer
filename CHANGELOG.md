@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-11-26
+
+- Added per-document category selection, separate given-name and surname controls, and user-defined regex rules.
+- Added regression tests for category selection, custom regex validation, and exact recovery.
 - Translated the README and project documentation into English.
 - Added the PolyForm Noncommercial License 1.0.0 and commercial licensing contact.
 

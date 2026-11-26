@@ -34,14 +34,32 @@
           </label>
           <p class="hint" id="password-help">Almeno 12 caratteri. Ti servirà per ripristinare il documento.</p>
           <details>
-            <summary>Opzioni di rilevamento</summary>
+            <summary>Cosa pseudonimizzare</summary>
+            <fieldset id="categories">
+              <legend>Categorie predefinite</legend>
+              <input type="hidden" name="category_selection" value="1">
+              <div class="category-actions">
+                <button type="button" data-check-categories="all">Seleziona tutte</button>
+                <button type="button" data-check-categories="none">Deseleziona tutte</button>
+              </div>
+              <div class="categories">
+                {% for value, label in categories.items() %}
+                <label class="check"><input name="categories" type="checkbox" value="{{ value }}" checked> {{ label }}</label>
+                {% endfor %}
+              </div>
+              <p class="hint">Nel testo libero la distinzione tra nome e cognome è stimata. Verifica i nomi composti e quelli con ordine invertito.</p>
+            </fieldset>
             <label class="field">Termini aggiuntivi
               <textarea name="terms" rows="3" placeholder="Un nome o una frase per riga"></textarea>
             </label>
+            <label class="field">Regole personalizzate (regex)
+              <textarea name="regexes" rows="3" spellcheck="false" aria-describedby="regex-help" placeholder="Una regex per riga"></textarea>
+            </label>
+            <p class="hint" id="regex-help">Esempio <code>\bPRAT-\d{6}\b</code>. Per conservare il testo attorno al valore, usa il gruppo <code>(?P&lt;value&gt;...)</code>.</p>
             <label class="check"><input name="ocr" type="checkbox"> Esegui l’OCR su tutte le pagine PDF</label>
             <label class="check"><input name="llm" type="checkbox"> Integra il rilevamento con Ollama locale</label>
           </details>
-          <button class="primary">Elabora documento</button>
+          <button type="submit" class="primary">Elabora documento</button>
         </form>
         <form id="restore" hidden>
           <h2>Recupera l’originale</h2>
@@ -54,7 +72,7 @@
           <label class="field">Password di recupero
             <input name="password" type="password" minlength="12" maxlength="256" autocomplete="current-password" required>
           </label>
-          <button class="primary">Scarica l’originale</button>
+          <button type="submit" class="primary">Scarica l’originale</button>
         </form>
         <p id="status" role="status" aria-live="polite" hidden></p>
       </section>

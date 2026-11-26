@@ -15,8 +15,8 @@ from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer
 
 KINDS = {"pdf", "docx", "xlsx"}
 COLUMN_LABELS = {
-    "nome": "PERSONA", "cognome": "PERSONA", "nominativo": "PERSONA",
-    "nome e cognome": "PERSONA", "cognome e nome": "PERSONA",
+    "nome": "NOME", "cognome": "COGNOME", "nominativo": "PERSONA",
+    "nome e cognome": "PERSONA", "cognome e nome": "COGNOME_NOME",
     "indirizzo": "INDIRIZZO", "residenza": "INDIRIZZO",
     "data di nascita": "DATA", "luogo di nascita": "LUOGO",
     "codice fiscale": "CF", "cf": "CF", "p. iva": "PIVA", "partita iva": "PIVA",
