@@ -54,6 +54,8 @@ docker compose --profile llm up --build
 
 Enable **Integra il rilevamento con Ollama locale** in the form. The app checks suggestions against the source text and keeps its rules and spaCy enabled. This mode supports up to 24,000 extracted characters. Downloading the model requires internet access. During processing, Ollama runs on an internal Docker network with no ports published to the host. The `models` volume stores the model weights. Run `docker compose --profile llm down` to stop both services.
 
+Once enabled, **Istruzioni per Ollama** accepts up to 1,000 characters of optional guidance for the current document. Describe terms, columns, or identifiers specific to your documents. For example, enter `I valori dopo «Matricola» sono identificativi dei dipendenti.` and select **Altri identificativi (Ollama)** to help detect employee IDs. Selected categories and the app's filters still determine which values can be replaced. Use a custom regex when the value has a known, fixed format.
+
 ## Versions and handoff
 
 The current version is in [VERSION](VERSION) and appears in the app footer. See the [changelog](CHANGELOG.md) for changes by release.

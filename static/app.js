@@ -3,7 +3,17 @@ const result = document.querySelector("#result");
 const modes = [...document.querySelectorAll("[data-mode]")];
 const mask = document.querySelector("#mask");
 const restore = document.querySelector("#restore");
+const ollamaEnabled = mask.elements.llm;
+const ollamaOptions = document.querySelector("#ollama-options");
 let generated = null;
+
+function updateOllamaOptions() {
+  ollamaOptions.hidden = !ollamaEnabled.checked;
+  mask.elements.llm_instructions.disabled = !ollamaEnabled.checked;
+}
+
+ollamaEnabled.addEventListener("change", updateOllamaOptions);
+updateOllamaOptions();
 
 for (const button of document.querySelectorAll("[data-check-categories]")) {
   button.addEventListener("click", () => {

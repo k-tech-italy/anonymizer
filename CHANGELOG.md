@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-11-26
+
+- Added optional per-document detection instructions for Ollama.
+- Restricted Ollama proposals to the selected model-assisted categories and added regression tests for the new request field.
+
 ## [0.2.0] — 2026-11-26
 
 - Added per-document category selection, separate given-name and surname controls, and user-defined regex rules.

@@ -27,6 +27,10 @@ Use `esempi/scheda-cliente-fittizia.pdf` for the manual check:
 4. Under **Cosa pseudonimizzare**, clear all categories, select only **IBAN**, and process the PDF. Confirm the IBAN is masked and that names and email addresses remain visible. Then clear categories and custom terms, enter `^Pratica interna: (?P<value>PROGETTO GIRASOLE)$` under **Regole personalizzate (regex)**, and verify that only the practice value is masked.
 5. If you change extraction or export, repeat the workflow with a scanned PDF, a DOCX with a header and a table, and an XLSX with sensitive column headers and numeric values.
 
+## Ollama instructions check
+
+With the `llm` profile running, create a fictional document containing `Matricola: MAT-123456`. Clear the default categories, select **Altri identificativi (Ollama)**, and enable **Integra il rilevamento con Ollama locale**. Enter `I valori dopo «Matricola» sono identificativi dei dipendenti.` under **Istruzioni per Ollama**. Review whether the model proposes the code and the preview keeps the label. Turn off Ollama and verify that the instruction field is hidden. The automated tests verify the request payload and the category and source filters against a simulated Ollama response.
+
 ## Verification status
 
 The HTTP workflow, four input cases, byte-for-byte recovery, and rejection of wrong passwords or modified exports were tested in Docker with synthetic data. Label preservation was verified with simulated Ollama suggestions. Inference with the actual model weights still needs verification. After building the image, run the detection regression tests with `docker compose run --rm --no-deps -T app python - < tests/test_detection_options.py`. The password retention change was checked with a JavaScript syntax check.

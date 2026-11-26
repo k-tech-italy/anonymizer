@@ -1,5 +1,6 @@
 from base64 import b64decode
 from io import BytesIO
+import json
 import unittest
 from unittest.mock import patch
 
@@ -17,7 +18,7 @@ class DetectionOptionsTest(unittest.TestCase):
         self.headers = {"Origin": "http://localhost"}
         self.password = "test-password-2048"
 
-    def process(self, lines=(), categories=(), *, rules="", upload=None, llm=False):
+    def process(self, lines=(), categories=(), *, rules="", upload=None, llm=False, instructions=""):
         if upload is None:
             source = Document()
             for line in lines:
@@ -30,6 +31,7 @@ class DetectionOptionsTest(unittest.TestCase):
             ("document", (BytesIO(original), filename)),
             ("password", self.password),
             ("regexes", rules),
+            ("llm_instructions", instructions),
         ])
         if categories is not None:
             data.add("category_selection", "1")
@@ -99,6 +101,38 @@ class DetectionOptionsTest(unittest.TestCase):
             rules=r"^Pratica interna: (?P<value>PRAT-\d{6})$",
         ))
         self.assertEqual(result["preview"], "Pratica interna: [REGEX_1_001]\nNome: Giulia")
+
+    def test_ollama_instructions_add_context_within_selected_categories(self):
+        instructions = "I valori dopo «Matricola» sono identificativi dei dipendenti."
+        lines = ["Matricola: MAT-123456", "Giulia Verdi ha telefonato.", "Riferimento FAKE-999"]
+        proposals = [
+            {"text": "MAT-123456", "category": "ALTRO"},
+            {"text": "Giulia Verdi", "category": "PERSONA"},
+            {"text": "FAKE", "category": "ALTRO"},
+            {"text": "NEVER-991", "category": "ALTRO"},
+        ]
+        reply = json.dumps({"message": {"content": json.dumps({"entities": proposals})}}).encode()
+        with patch("detector.build_opener") as opener:
+            opener.return_value.open.return_value.__enter__.return_value.read.return_value = reply
+            result = self.payload(self.process(lines, ["ALTRO"], llm=True, instructions=instructions))
+        request = opener.return_value.open.call_args.args[0]
+        prompt = json.loads(request.data)
+        self.assertEqual(json.loads(prompt["messages"][1]["content"]), {
+            "istruzioni": instructions, "documento": "\n".join(lines),
+        })
+        category = prompt["format"]["properties"]["entities"]["items"]["properties"]["category"]
+        self.assertEqual(category["enum"], ["ALTRO"])
+        self.assertEqual(result["preview"].splitlines(), [
+            "Matricola: [ALTRO_001]", lines[1], lines[2],
+        ])
+
+    def test_ollama_instruction_limit_only_applies_when_enabled(self):
+        with patch("detector.get_llm_terms") as ollama:
+            result = self.process(["Nome: Giulia"], ["NOME"], llm=True, instructions="a" * 1001)
+            self.assertEqual(result.status_code, 400)
+            self.assertIn("1000", result.get_json()["error"])
+            self.payload(self.process(["Nome: Giulia"], ["NOME"], instructions="a" * 1001))
+            ollama.assert_not_called()
 
     def test_rejects_empty_options_and_invalid_or_slow_regex(self):
         self.assertEqual(self.process(["Test"]).status_code, 400)

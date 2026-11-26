@@ -5,7 +5,7 @@ from pathlib import Path
 from flask import Flask, Request, jsonify, render_template, request, send_file
 from werkzeug.utils import secure_filename
 
-from detector import CATEGORIES, compile_custom_patterns, replace
+from detector import CATEGORIES, MAX_LLM_INSTRUCTIONS, compile_custom_patterns, replace
 from documents import KINDS, export, extract
 from recovery import create, restore
 
@@ -70,7 +70,8 @@ def encoded(data):
 
 @app.get("/")
 def index():
-    return render_template("index.html", version=VERSION, categories=CATEGORIES)
+    return render_template("index.html", version=VERSION, categories=CATEGORIES,
+                           max_llm_instructions=MAX_LLM_INSTRUCTIONS)
 
 
 @app.post("/api/anonymize")
@@ -91,6 +92,9 @@ def anonymize():
             raise ValueError("Una o più categorie selezionate non sono valide.")
         patterns = compile_custom_patterns(request.form.get("regexes", ""))
         use_llm = request.form.get("llm") == "on"
+        llm_instructions = request.form.get("llm_instructions", "").strip() if use_llm else ""
+        if len(llm_instructions) > MAX_LLM_INSTRUCTIONS:
+            raise ValueError(f"Le istruzioni per Ollama possono contenere al massimo {MAX_LLM_INSTRUCTIONS} caratteri.")
         if not (enabled - {"ALTRO"}) and not (use_llm and "ALTRO" in enabled) and not manual and not patterns:
             raise ValueError("Seleziona almeno una categoria o aggiungi un termine o una regex.")
         try:
@@ -99,7 +103,7 @@ def anonymize():
             raise
         except Exception:
             raise ValueError("Impossibile leggere il documento. Verifica formato, integrità e disponibilità dell’OCR.") from None
-        count = replace(segments, manual, use_llm, enabled, patterns)
+        count = replace(segments, manual, use_llm, enabled, patterns, llm_instructions=llm_instructions)
         document = export(kind, segments, groups)
         if len(document) > MAX_EXPORT:
             raise ValueError("Il documento pseudonimizzato supera il limite di 20 MB.")

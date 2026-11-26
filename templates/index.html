@@ -57,7 +57,14 @@
             </label>
             <p class="hint" id="regex-help">Esempio <code>\bPRAT-\d{6}\b</code>. Per conservare il testo attorno al valore, usa il gruppo <code>(?P&lt;value&gt;...)</code>.</p>
             <label class="check"><input name="ocr" type="checkbox"> Esegui l’OCR su tutte le pagine PDF</label>
-            <label class="check"><input name="llm" type="checkbox"> Integra il rilevamento con Ollama locale</label>
+            <label class="check"><input name="llm" type="checkbox" aria-controls="ollama-options"> Integra il rilevamento con Ollama locale</label>
+            <div id="ollama-options" hidden>
+              <label class="field">Istruzioni per Ollama (facoltative)
+                <textarea name="llm_instructions" rows="3" maxlength="{{ max_llm_instructions }}" disabled aria-describedby="ollama-help"
+                  placeholder="I valori dopo «Matricola» sono identificativi dei dipendenti."></textarea>
+              </label>
+              <p class="hint" id="ollama-help">Descrivi sigle, campi o codici del documento. Per i codici interni, seleziona anche «Altri identificativi (Ollama)».</p>
+            </div>
           </details>
           <button type="submit" class="primary">Elabora documento</button>
         </form>
