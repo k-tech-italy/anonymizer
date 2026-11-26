@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Anonymizer · Pseudonimizzazione locale</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true">A</span>Anonymizer</div>
+    <span class="local"><i></i> Elaborazione locale</span>
+  </header>
+  <main>
+    <h1>Proteggi i dati<br>nei tuoi documenti.</h1>
+    <p class="intro">Sostituisci i dati sensibili di PDF, Word ed Excel. Conserva il file di recupero cifrato per ritrovare l’originale.</p>
+    <div class="switch" role="group" aria-label="Operazione">
+      <button type="button" data-mode="mask" aria-pressed="true">Pseudonimizza</button>
+      <button type="button" data-mode="restore" aria-pressed="false">Ripristina</button>
+    </div>
+    <div class="workspace">
+      <section class="card">
+        <form id="mask">
+          <h2>Documento da elaborare</h2>
+          <label class="upload" for="source">
+            <span class="upload-icon" aria-hidden="true">↑</span>
+            <strong>Seleziona un documento</strong>
+            <small>PDF, DOCX o XLSX · fino a 12 MB</small>
+            <input id="source" name="document" type="file" accept=".pdf,.docx,.xlsx" required>
+          </label>
+          <label class="field">Password di recupero
+            <input name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required aria-describedby="password-help">
+          </label>
+          <p class="hint" id="password-help">Almeno 12 caratteri. Ti servirà per ripristinare il documento.</p>
+          <details>
+            <summary>Opzioni di rilevamento</summary>
+            <label class="field">Termini aggiuntivi
+              <textarea name="terms" rows="3" placeholder="Un nome o una frase per riga"></textarea>
+            </label>
+            <label class="check"><input name="ocr" type="checkbox"> Esegui l’OCR su tutte le pagine PDF</label>
+            <label class="check"><input name="llm" type="checkbox"> Integra il rilevamento con Ollama locale</label>
+          </details>
+          <button class="primary">Elabora documento</button>
+        </form>
+        <form id="restore" hidden>
+          <h2>Recupera l’originale</h2>
+          <label class="field">Documento pseudonimizzato
+            <input name="document" type="file" accept=".pdf,.docx,.xlsx" required>
+          </label>
+          <label class="field">File di recupero
+            <input name="recovery" type="file" accept=".json" required>
+          </label>
+          <label class="field">Password di recupero
+            <input name="password" type="password" minlength="12" maxlength="256" autocomplete="current-password" required>
+          </label>
+          <button class="primary">Scarica l’originale</button>
+        </form>
+        <p id="status" role="status" aria-live="polite" hidden></p>
+      </section>
+      <aside class="card guide">
+        <h2>Come funziona</h2>
+        <dl>
+          <dt>Rileva</dt><dd>Il modello italiano e le regole cercano nomi, luoghi, email, codici fiscali e altri dati. L’OCR legge anche le scansioni PDF.</dd>
+          <dt>Controlla</dt><dd>Leggi l’anteprima prima di condividere. Puoi aggiungere termini sfuggiti al rilevamento e ripetere l’elaborazione.</dd>
+          <dt>Conserva</dt><dd>Tieni separati il JSON cifrato e la password. Il ripristino richiede anche la copia pseudonimizzata così com’è stata scaricata.</dd>
+        </dl>
+      </aside>
+    </div>
+    <section class="card result" id="result" hidden aria-labelledby="result-title">
+      <h2 id="result-title" tabindex="-1">Anteprima del testo</h2>
+      <p id="count"></p>
+      <ul id="warnings" hidden></ul>
+      <pre id="preview" tabindex="0" aria-label="Testo pseudonimizzato"></pre>
+      <div class="downloads">
+        <button type="button" class="primary" id="document-download">Scarica documento</button>
+        <button type="button" class="secondary" id="recovery-download">Scarica JSON cifrato</button>
+      </div>
+    </section>
+    <footer>Il PDF e il Word esportati hanno un layout semplificato. Excel conserva la posizione delle celle e i valori disponibili. <span class="version">Versione {{ version }}</span></footer>
+  </main>
+</body>
+</html>

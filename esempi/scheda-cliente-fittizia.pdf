@@ -1,0 +1,44 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 900 >>
+stream
+BT /F1 18 Tf 54 780 Td (Scheda cliente - Esempio fittizio) Tj ET
+BT /F1 10 Tf 54 742 Td (Documento di prova per la pseudonimizzazione. Tutti i dati sono simulati.) Tj ET
+BT /F1 12 Tf 54 715 Td (Nome: Giulia) Tj ET
+BT /F1 12 Tf 54 688 Td (Cognome: Verdi) Tj ET
+BT /F1 12 Tf 54 661 Td (Data di nascita: 12/04/1990) Tj ET
+BT /F1 12 Tf 54 634 Td (Codice fiscale di test: VRDGLI90D52H501Z) Tj ET
+BT /F1 12 Tf 54 607 Td (Email: giulia.verdi@example.test) Tj ET
+BT /F1 12 Tf 54 580 Td (Telefono di test: +39 333 000 0000) Tj ET
+BT /F1 12 Tf 54 553 Td (Indirizzo: Via dei Girasoli 27, Roma) Tj ET
+BT /F1 12 Tf 54 526 Td (IBAN di test: IT00 A000 0000 0000 0000 0000 000) Tj ET
+BT /F1 12 Tf 54 499 Td (Pratica interna: PROGETTO GIRASOLE) Tj ET
+BT /F1 12 Tf 54 472 Td (Giulia Verdi ha chiesto un aggiornamento sulla pratica.) Tj ET
+BT /F1 12 Tf 54 445 Td (Inviare la risposta a giulia.verdi@example.test.) Tj ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1262
+%%EOF

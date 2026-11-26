@@ -1,0 +1,56 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: qwen2.5:1.5b
+    networks:
+      - frontend
+      - inference
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [llm]
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+    volumes:
+      - models:/root/.ollama
+    networks:
+      - inference
+  model-download:
+    image: ollama/ollama:latest
+    profiles: [setup]
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        ollama serve &
+        server=$$!
+        trap 'kill "$$server" 2>/dev/null || true' EXIT
+        for attempt in $$(seq 1 30); do
+          if ollama list >/dev/null 2>&1; then
+            ollama pull qwen2.5:1.5b
+            exit
+          fi
+          sleep 1
+        done
+        exit 1
+    volumes:
+      - models:/root/.ollama
+    networks:
+      - frontend
+networks:
+  frontend:
+  inference:
+    internal: true
+volumes:
+  models:
