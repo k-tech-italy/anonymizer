@@ -35,6 +35,10 @@ FIELD_LABELS = COLUMN_LABELS | {
     "oggetto": None, "note": None, "descrizione": None,
 }
 FIELD = re.compile(r"^[ \t]*(?P<label>[^:\d\n]{1,45}):[ \t]*")
+FIELD_INSTRUCTION = re.compile(
+    r'(?:^|[.;\n])\s*(?:anonimizza|pseudonimizza|maschera|sostituisci)\s+'
+    r'(?:solo\s+)?(?:il\s+)?campo\s+["«“]([^"»”:\r\n]{1,45})["»”]', re.IGNORECASE,
+)
 WORDS = re.compile(r"[^\W\d_]+(?:[’'-][^\W\d_]+)*")
 CONNECTORS = {"a", "d'", "da", "de", "dei", "del", "della", "di", "e", "in", "la", "of"}
 GENERIC_WORDS = {
@@ -195,16 +199,19 @@ class CustomPatterns:
         return matches
 
 
-def line_matches(text, offset, parsed, manual, patterns, llm_terms, enabled, field_category):
+def line_matches(text, offset, parsed, manual, patterns, llm_terms, enabled, field_category,
+                 instructed_fields):
     start = 0
     field = FIELD.match(text) if not field_category else None
     if field:
         label = " ".join(field["label"].casefold().split()).removesuffix(" di test")
-        if label in FIELD_LABELS:
+        if label in FIELD_LABELS or label in instructed_fields:
             start = field.end()
-            category = FIELD_LABELS[label]
+            category = FIELD_LABELS.get(label)
             if category in NAME_FIELDS:
                 field_category = category
+            elif label in instructed_fields and category is None:
+                field_category = "ALTRO"
 
     matches = patterns.matches(text, start)
     matches.extend((m.start(), m.end(), 1, "RISERVATO")
@@ -247,6 +254,10 @@ def replace(segments, manual, use_llm, enabled=None, patterns=(), *, llm_instruc
     patterns = CustomPatterns(patterns)
     contextual = ({"PERSONA"} if enabled & NAME_PARTS else set()) | (enabled & {"LUOGO", "ENTE"})
     llm_labels = contextual | (enabled & {"ALTRO"})
+    instructed_fields = (
+        {" ".join(label.casefold().split()) for label in FIELD_INSTRUCTION.findall(llm_instructions)}
+        if use_llm and "ALTRO" in enabled else set()
+    )
     llm_terms = [
         (term_pattern(term), label) for term, label in get_llm_terms(segments, llm_labels, llm_instructions)
         if label in llm_labels and sensitive_value(term, label, from_llm=True)
@@ -272,7 +283,7 @@ def replace(segments, manual, use_llm, enabled=None, patterns=(), *, llm_instruc
                 line_entities.append(entity)
                 entity = next(entities, None)
             matches.extend(line_matches(line.rstrip("\r\n"), offset, line_entities, manual,
-                                        patterns, llm_terms, enabled, segment.category))
+                                        patterns, llm_terms, enabled, segment.category, instructed_fields))
             offset = line_end
         if not matches:
             continue

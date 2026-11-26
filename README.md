@@ -56,6 +56,8 @@ Enable **Integra il rilevamento con Ollama locale** in the form. The app checks 
 
 Once enabled, **Istruzioni per Ollama** accepts up to 1,000 characters of optional guidance for the current document. Describe terms, columns, or identifiers specific to your documents. For example, enter `I valori dopo «Matricola» sono identificativi dei dipendenti.` and select **Altri identificativi (Ollama)** to help detect employee IDs. Selected categories and the app's filters still determine which values can be replaced. Use a custom regex when the value has a known, fixed format.
 
+To mask a named field containing free text, select **Altri identificativi (Ollama)** and enter `Anonimizza il campo "Stato"`. For a line such as `Stato: richiesta in lavorazione`, the app preserves the label and masks the value. This explicit field rule matches labels followed by a colon at the start of a line. Built-in fields such as **Nome** still follow their own category selections. Try both workflows with the [fictional employee PDF](esempi/scheda-matricola-fittizia.pdf).
+
 ## Versions and handoff
 
 The current version is in [VERSION](VERSION) and appears in the app footer. See the [changelog](CHANGELOG.md) for changes by release.

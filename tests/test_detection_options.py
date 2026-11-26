@@ -134,6 +134,17 @@ class DetectionOptionsTest(unittest.TestCase):
             self.payload(self.process(["Nome: Giulia"], ["NOME"], instructions="a" * 1001))
             ollama.assert_not_called()
 
+    def test_ollama_explicit_field_masks_free_text_and_preserves_the_label(self):
+        lines = ["Stato: richiesta in lavorazione", "Nome: Giulia", "Altro: richiesta in lavorazione"]
+        instructions = 'Anonimizza il campo "Stato" lasciando l’intestazione. Maschera il campo «Nome».'
+        with patch("detector.get_llm_terms", return_value=[]):
+            result = self.payload(self.process(lines, ["ALTRO"], llm=True, instructions=instructions))
+            name_only = self.payload(self.process(lines, ["NOME"], llm=True, instructions=instructions))
+            no_ollama = self.payload(self.process(lines, ["NOME"], instructions=instructions))
+        self.assertEqual(result["preview"].splitlines(), ["Stato: [ALTRO_001]", *lines[1:]])
+        self.assertEqual(name_only["preview"].splitlines()[0], lines[0])
+        self.assertEqual(no_ollama["preview"].splitlines()[0], lines[0])
+
     def test_rejects_empty_options_and_invalid_or_slow_regex(self):
         self.assertEqual(self.process(["Test"]).status_code, 400)
         self.assertEqual(self.process(["Test"], ["INVALID"]).status_code, 400)

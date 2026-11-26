@@ -29,7 +29,7 @@ Use `esempi/scheda-cliente-fittizia.pdf` for the manual check:
 
 ## Ollama instructions check
 
-With the `llm` profile running, create a fictional document containing `Matricola: MAT-123456`. Clear the default categories, select **Altri identificativi (Ollama)**, and enable **Integra il rilevamento con Ollama locale**. Enter `I valori dopo «Matricola» sono identificativi dei dipendenti.` under **Istruzioni per Ollama**. Review whether the model proposes the code and the preview keeps the label. Turn off Ollama and verify that the instruction field is hidden. The automated tests verify the request payload and the category and source filters against a simulated Ollama response.
+With the `llm` profile running, upload the [fictional employee PDF](../esempi/scheda-matricola-fittizia.pdf), which contains `Matricola: MAT-123456` and `Stato: richiesta in lavorazione`. Clear the default categories, select **Altri identificativi (Ollama)**, and enable **Integra il rilevamento con Ollama locale**. Enter `I valori dopo «Matricola» sono identificativi dei dipendenti.` under **Istruzioni per Ollama**. Review whether the model proposes the code and the preview keeps the label. Next, replace the instruction with `Anonimizza il campo "Stato" lasciando l’intestazione.` and verify that the state value is masked and that `Stato:` remains visible. Turn off Ollama and verify that the instruction field is hidden. The automated tests verify the request payload and the category and source filters against a simulated Ollama response.
 
 ## Verification status
 

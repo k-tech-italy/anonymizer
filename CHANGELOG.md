@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-11-26
+
+- Added explicit named-field instructions that mask free-text values while keeping labels visible.
+- Added a fictional PDF to test employee IDs and named free-text fields.
+
 ## [0.3.0] — 2026-11-26
 
 - Added optional per-document detection instructions for Ollama.
